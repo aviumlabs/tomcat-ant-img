@@ -48,9 +48,12 @@ def main(argv):
     help_text = """deptools.py [-h|--help] [-b|--backup-db DATABASE] 
                                [-d|--deploy-war FILE] [-s|--start-app APP]
                                [-r|--reload-app APP] [-t|--stop-app APP]
+                               [-S|--status APP]
     Options:
     -h, --help                Show this help message and exit
     -b, --backup-db DATABASE  Backup the specified database schema
+    -S, --status APP          Show the status of a deployed web application, provide
+                              the name of the web application to check.
     -d, --deploy-war FILE     Deploy a web application archive, specify the full path 
                               of the web archive file. The application context is 
                               automatically determined from the wab archive file name.
@@ -63,8 +66,9 @@ def main(argv):
     """
 
     try:
-        opts, args = getopt.getopt(argv, "hb:d:s:r:t:", ["help", "backup-db=", "deploy-war=", 
-                                                     "start-app=", "reload-app=", "stop-app="])
+        opts, args = getopt.getopt(argv, "hb:d:s:r:t:S:", ["help", "backup-db=", "deploy-war=", 
+                                                     "start-app=", "reload-app=", "stop-app=",
+                                                     "status="])
 
         for opt, arg in opts:
             if opt in ('-h', '--help'):
@@ -84,6 +88,9 @@ def main(argv):
                 sys.exit()
             elif opt in ('-t', '--stop-app'):
                 stop_app(arg)
+                sys.exit()
+            elif opt in ('-S', '--status'):
+                status_app(arg)
                 sys.exit()
             else:
                 print(help_text)
@@ -122,7 +129,7 @@ def deploy_war(war_file_path: str):
 
 def is_app_running(app: str) -> bool:
     logger = get_logger()
-    # curl -u username:password http://localhost:8080/manager/text/list
+    # curl -u -k username:password https://localhost:8443/manager/text/list
     if app:
         if check_valid_characters(app):
             tomcat_url = get_tomcat_mgr_url()
@@ -132,18 +139,52 @@ def is_app_running(app: str) -> bool:
             if 200 == response.status_code:
                 results = response.text.splitlines()
                 match_term = f"/{app}:running"
+                app_status = False
                 for line in results:
                     if re.match(match_term, line):
                         app_status = True
+                        break
             else:
                 app_status = False
             return app_status
         else:
             logger.error("Invalid application name provided.")
+            print("Invalid application name provided.")
             return False
     else:
         logger.error("Application name is required.")
+        print("Application name is required.")
         return False
+
+
+def status_app(app: str) -> bool:
+    """Report whether a deployed web application is currently running.
+
+    Validates the application name, then delegates to is_app_running() which
+    queries the Tomcat Manager list endpoint. Prints and logs a clear status
+    message and returns the boolean result.
+    """
+    logger = get_logger()
+    if app:
+        if check_valid_characters(app):
+            logger.info(f"Checking status of application {app}...")
+            print(f"Checking status of application {app}...")
+            is_running = is_app_running(app)
+            if is_running:
+                logger.info(f"Application {app} is running.")
+                print(f"Application {app} is running.")
+                return True
+            else:
+                logger.info(f"Application {app} is not running.")
+                print(f"Application {app} is not running.")
+                return False
+        else:
+            logger.error("Application name provided is invalid.")
+            print("Application name provided is invalid.")
+    else:
+        logger.error("Application name is required.")
+        print("Application name is required.")
+    return False
 
 
 

@@ -89,7 +89,7 @@ re-used in other projects:
   defaults to `localhost` but can be overridden with the `TC_HOST` environment
   variable so an instance can target a fully-qualified pod name.
 - `deploy_war`, `backup_db`, `create_database`, `install_db_schema`,
-  `start_app`, `stop_app`, `reload_app`, `is_app_running`.
+  `start_app`, `stop_app`, `reload_app`, `is_app_running`, `status_app`.
 - `CommandFailedError` - raised (by `run_command`) when a command exits
   non-zero or when a `fail_marker` appears in its output. It carries the
   command's description and return code so failures surface with a non-zero
@@ -100,32 +100,40 @@ re-used in other projects:
 `deptools.py` also exposes these operations directly, mirroring the public
 Python functions above. Run `deptools.py --help` for the full list:
 
+These examples are based on the `docker run` above. If you change the container 
+name, replace `ap2` in the below commands with your container name.
+
 ```sh
 docker exec ap2 deptools.py --help
 ```
 
 Backup a database schema:
 ```sh
-docker exec deptools.py --backup-db <database>>
+docker exec ap2 deptools.py --backup-db <database>>
 ```
 
 Deploy a WAR file (app context is derived from the archive name):
 ```sh
-docker exec deptools.py --deploy-war /opt/backup/<project>/build/<project>.war
+docker exec ap2 deptools.py --deploy-war /opt/backup/<project>/build/<project>.war
 ```
 
 
 Start, reload, and stop a deployed web application:
 ```sh
-docker exec deptools.py --start-app <project>
+docker exec ap2 deptools.py --start-app <project>
 ```
 
 ```sh
-docker exec deptools.py --reload-app <project>
+docker exec ap2 deptools.py --reload-app <project>
 ```
 
 ```sh
-docker deptools.py --stop-app <project>
+docker exec ap2 deptools.py --stop-app <project>
+```
+
+Check the status of a deployed web application:
+```sh
+docker exec ap2 deptools.py --status <project>
 ```
 
 All command execution in `deptools.py` is routed through `run_command` for

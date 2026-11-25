@@ -86,14 +86,36 @@ re-used in other projects:
   environment variables. When `POSTGRES_PASSWORD_FILE` ends with `.pgpass` the
   password is intentionally omitted from the URL (read via `PGPASSFILE` instead).
 - `get_tomcat_mgr_url()` — builds the Tomcat Manager text-interface URL. The host
-  defaults to `localhost` but can be overridden with the `TC_HOST` environment
-  variable so an instance can target a fully-qualified pod name.
+  defaults to `socket.getfqdn()` but can be overridden with the `HOSTNAME_FQDN`
+  environment variable so an instance can target a fully-qualified pod name.
+  `HOSTNAME_FQDN` is the same variable the parent image's `entrypoint.sh` uses to
+  name the Tomcat instance, so the Manager URL targets the same virtual host.
 - `deploy_war`, `backup_db`, `create_database`, `install_db_schema`,
   `start_app`, `stop_app`, `reload_app`, `is_app_running`, `status_app`.
 - `CommandFailedError` - raised (by `run_command`) when a command exits
   non-zero or when a `fail_marker` appears in its output. It carries the
   command's description and return code so failures surface with a non-zero
   exit code.
+
+## Supplying HOSTNAME_FQDN
+
+`HOSTNAME_FQDN` is provided at **runtime**, not baked into the image. Inject it
+via `docker run` or a Kubernetes `env:` block:
+
+```sh
+docker run -e HOSTNAME_FQDN=ap2.aviumlabs.test --name ap2 -p 8090:8090 -p 8443:8443 \
+    ... aviumlabs/tomcat-ant:$TC_VERSION-alpine
+```
+
+```yaml
+env:
+  - name: HOSTNAME_FQDN
+    value: "ap2.aviumlabs.test"
+```
+
+It should be set to the Kubernetes **Service** FQDN (which is stable across
+rollouts), not the pod name. If unset, the container's fully-qualified DNS name
+(`socket.getfqdn()`) is used.
 
 ## Command-Line Interface
 

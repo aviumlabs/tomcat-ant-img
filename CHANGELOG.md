@@ -28,9 +28,11 @@ in the image.
   defaults, raises `FileNotFoundError` when the password file is missing, and
   omits the password from the URL when `POSTGRES_PASSWORD_FILE` is named
   `*.pgpass` (read via `PGPASSFILE` instead).
-- `get_tomcat_mgr_url()` now honors the `TC_HOST` environment variable so the
-  Tomcat Manager URL can target a fully-qualified pod name (defaults to
-  `localhost`).
+- `get_tomcat_mgr_url()` now honors the `HOSTNAME_FQDN` environment variable so
+  the Tomcat Manager URL can target a fully-qualified pod name. The variable is
+  the same one the parent image's `entrypoint.sh` uses to name the instance, so
+  the Manager URL targets the same virtual host (defaults to
+  `socket.getfqdn()`).
 - `install_db_schema()` simplified to an existence check followed by
   `load_sql_file`.
 

@@ -16,14 +16,15 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build and run static tests
-        uses: docker/build-and-test@v5
-        with:
-          dockerfile: .
-          build: |
-            aviumlabs/tomcat-ant:${{ github.ref_name }}-alpine
-          tests: |
-            tests/run_tests.py
+      - name: Build image and run static tests
+        run: |
+          # docker/build-and-test@v5 is a Marketplace action that requires
+          # actions:read to fetch, which the workflow token lacks. Build and
+          # test inline instead.
+          set -euo pipefail
+          IMAGE="aviumlabs/tomcat-ant:${{ github.ref_name }}-alpine"
+          docker build --pull --no-cache -t "${IMAGE}" .
+          docker run --rm "${IMAGE}" python3 tests/run_tests.py
 
   runtime:
     runs-on: ubuntu-latest

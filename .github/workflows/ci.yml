@@ -24,7 +24,10 @@ jobs:
           set -euo pipefail
           IMAGE="aviumlabs/tomcat-ant:${{ github.ref_name }}-alpine"
           docker build --pull --no-cache -t "${IMAGE}" .
-          docker run --rm "${IMAGE}" python3 tests/run_tests.py
+          # Static tests run deptools.py on the host; no container is needed.
+          # Running the image would trigger entrypoint.sh, which requires the
+          # TC_* env contract to configure Tomcat.
+          python3 tests/run_tests.py
 
   runtime:
     runs-on: ubuntu-latest

@@ -198,7 +198,7 @@ def reload_app(app: str):
             tomcat_url = get_tomcat_mgr_url()
             tomcat_user, tomcat_pass = get_tomcat_rpa_credentials()
             start_url = f"{tomcat_url}reload?path=/{app}"
-            response = requests.put(start_url, auth=(tomcat_user, tomcat_pass), data=app, verify=False)
+            response = requests.get(start_url, auth=(tomcat_user, tomcat_pass), verify=False)
             if 200 == response.status_code:
                 logger.info(f"Reload response..{response.text}")
                 print(f"Reload response..{response.text}")
@@ -219,7 +219,7 @@ def start_app(app: str):
             tomcat_url = get_tomcat_mgr_url()
             tomcat_user, tomcat_pass = get_tomcat_rpa_credentials()
             start_url = f"{tomcat_url}start?path=/{app}"
-            response = requests.put(start_url, auth=(tomcat_user, tomcat_pass), data=app, verify=False)
+            response = requests.get(start_url, auth=(tomcat_user, tomcat_pass), verify=False)
             if 200 == response.status_code:
                 logger.info(f"Start response..{response.text}.")
                 print(f"Start response..{response.text}.")
@@ -246,7 +246,7 @@ def stop_app(app: str):
             tomcat_url = get_tomcat_mgr_url()
             tomcat_user, tomcat_pass = get_tomcat_rpa_credentials()
             start_url = f"{tomcat_url}stop?path=/{app}"
-            response = requests.put(start_url, auth=(tomcat_user, tomcat_pass), data=app, verify=False)
+            response = requests.get(start_url, auth=(tomcat_user, tomcat_pass), verify=False)
             if 200 == response.status_code:
                 logger.info(f"Stop response...{response.text}.")
                 print(f"Stop response...{response.text}.")

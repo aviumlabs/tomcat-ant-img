@@ -36,6 +36,11 @@ in the image.
 - `install_db_schema()` simplified to an existence check followed by
   `load_sql_file`.
 
+### CI
+- Added a build/test pipeline (`.github/workflows/ci.yml`, `tests/build.sh`,
+  `tests/run_tests.py`) that builds the image and runs unit tests for `deptools.py`
+  (Manager URL resolution via `HOSTNAME_FQDN`).
+
 ## [9.0.122] - 2026-11-08
 
 ### Changed

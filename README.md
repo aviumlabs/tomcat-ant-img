@@ -3,17 +3,14 @@
 This is an Apache Tomcat 9 OpenJDK 21 Docker image based on the Avium Labs 
 tomcat:9.0.nnn-alpine image.
 
-GitHub: https://github.com/aviumlabs/tomcat-img
+GitHub: https://github.com/aviumlabs/tomcat-ant-img
 
 This image includes Apache Ant and ant-contrib.
 
 Current Apache Tomcat version: 9.0.123
 
-## Build an Image
 
-Remember to replace `aviumlabs` with your own namespace tag when building your own image.
-
-### Build Default
+## Default Image Build
 
 ```sh
 export TC_VERSION=9.0.123
@@ -29,19 +26,41 @@ docker build --pull --no-cache -t aviumlabs/tomcat-ant:$TC_VERSION-alpine .
 docker build --pull --no-cache -t aviumlabs/tomcat-ant:$TC_VERSION-alpine --provenance=mode=max --sbom=true .
 ```
 
+## Default Container Run
+
+** Source the environment variables needed to start the container:**
 ```sh
-export INST_NAME=tc1
+set -a
 ```
 
 ```sh
-docker run -h ap2.aviumlabs.test --name ap2 -p 8090:8090 -p 8443:8443 -v ap2_tc_backup:/opt/backup -v ap2_tc_inst_logs:/opt/tomcat/instances/$INST_NAME/logs -v ap2_tc_inst_conf:/opt/tomcat/instances/$INST_NAME/conf -v ap2_tc_secrets:/opt/secrets -v ap2_tc_inst_webapps:/opt/tomcat/instances/$INST_NAME/webapps -it --rm aviumlabs/tomcat-ant:$TC_VERSION-alpine
+. .env
 ```
 
+```sh
+set +a
+```
 
-## Runtime
+**Start the container:**
+```sh
+docker run \
+--name ${TC_NAME} \
+--env-file .env \
+-e TC_HOSTNAME_FQDN=${TC_HOSTNAME_FQDN} \
+-p ${TC_NON_SECURE_PORT}:${TC_NON_SECURE_PORT} \
+-p ${TC_SECURE_PORT}:${TC_SECURE_PORT} \
+-v ${TC_NAME}_tc_secrets:/opt/secrets \
+-v ${TC_NAME}_tc_backup:/opt/backup \
+-v ${TC_NAME}_tc_inst_logs:/opt/tomcat/instances/${TC_INSTANCE_NAME}/logs \
+-v ${TC_NAME}_tc_inst_conf:/opt/tomcat/instances/${TC_INSTANCE_NAME}/conf \
+-v ${TC_NAME}_tc_inst_webapps:/opt/tomcat/instances/${TC_INSTANCE_NAME}/webapps \
+-it --rm aviumlabs/tomcat:${TC_VERSION}-alpine 
+```
+
+## Default Runtime Access
 
 ```sh
-docker exec -it -w /opt/tomcat ap2 /bin/ash
+docker exec -it -w /opt/tomcat $TC_NAME /bin/ash
 ```
 
 ```sh
@@ -49,9 +68,9 @@ java --version
 ```
 
 >  
-> openjdk 21.0.12 2026-07-21  
-> OpenJDK Runtime Environment (build 21.0.12+8-alpine-r0)  
-> OpenJDK 64-Bit Server VM (build 21.0.12+8-alpine-r0, mixed mode, sharing)
+> openjdk 21.0.13.1 2026-11-17  
+> OpenJDK Runtime Environment (build 21.0.13.1+2-alpine-r0)  
+> OpenJDK 64-Bit Server VM (build 21.0.13.1+2-alpine-r0, mixed mode, sharing)  
 >  
 
 ```sh
@@ -60,7 +79,115 @@ psql --version
 
 >  
 > psql (PostgreSQL) 18.7  
->  
+> 
+
+## Build Your Own Image
+
+The image ships with default settings, but you can customize it for your
+environment before building. Two files control the image:
+
+- **`tomcat.conf`** — the Tomcat instance configuration: the Manager and Tomcat
+  users (`rpauser`, `jmxuser`), their password files, and the keystore section.
+- **`.env`** — the container environment: the HTTP/HTTPS ports, the instance
+  name, and the virtual host name.
+
+**1. Edit `tomcat.conf`**
+
+Change the values to match your deployment. For example, to use a different
+Manager user and password file:
+
+```ini
+[tomcat]
+home = /opt/tomcat
+configured = false
+pwlength = 16
+runtime_env = Production
+manager = manager
+rpauser = rpauser
+jmxuser = jmxuser
+managerpass = manager.pass
+rpapass = rpauser.pass
+jmxpass = jmxuser.pass
+
+
+[keystore]
+org = Avium Labs
+locality = Washington
+country = US
+keystore = tomcat.jks
+keystore_pass = keystore.pass
+validity = 180
+```
+
+**2. Edit `.env`**
+
+Set the ports, instance name, and virtual host. These values are loaded with
+`docker run --env-file .env` and seed the container's environment:
+
+```sh
+TC_NAME=ap2
+TC_NON_SECURE_PORT=8090
+TC_SECURE_PORT=8443
+TC_INSTANCE_NAME=tc1
+TC_HOSTNAME_FQDN=ap2.aviumlabs.test
+```
+
+- `TC_NON_SECURE_PORT` / `TC_SECURE_PORT` must be greater than 1024 (the
+  container runs as an unprivileged user).
+- `INSTANCE_NAME` must match the instance name used in the volume mount paths.
+- `HOSTNAME_FQDN` is used for the Tomcat `Host` element, the HTTPS certificate
+  `keyAlias`, and the Manager virtual-host directory.
+
+**3. Build**
+
+```sh
+export TC_VERSION=9.0.123
+```
+
+```sh
+docker build --pull --no-cache -t <your_namespace>/tomcat:${TC_VERSION}-alpine .
+```
+
+**4. Run**
+
+Source the environment variables needed to start the container:
+```sh
+set -a
+```
+
+```sh
+. .env
+```
+
+```sh
+set +a
+```
+
+Start the container:
+```sh
+docker run \
+--name ${TC_HOSTNAME} \
+--env-file .env \
+-e TC_HOSTNAME_FQDN=${TC_HOSTNAME_FQDN} \
+-p ${TC_NON_SECURE_PORT}:${TC_NON_SECURE_PORT} \
+-p ${TC_SECURE_PORT}:${TC_SECURE_PORT} \
+-v ${TC_NAME}_tc_secrets:/opt/secrets \
+-v ${TC_NAME}_tc_backup:/opt/backup \
+-v ${TC_NAME}_tc_inst_logs:/opt/tomcat/instances/${TC_INSTANCE_NAME}/logs \
+-v ${TC_NAME}_tc_inst_conf:/opt/tomcat/instances/${TC_INSTANCE_NAME}/conf \
+-v ${TC_NAME}_tc_inst_webapps:/opt/tomcat/instances/${TC_INSTANCE_NAME}/webapps \
+-it --rm aviumlabs/tomcat:${TC_VERSION}-alpine
+```
+
+> **Note:** `server.xml` is only edited on the first start, so changing a port
+> requires resetting `configured = false` in `tomcat.conf` and restarting the
+> container.
+
+**5. Runtime Access
+
+```sh
+docker exec -it -w /opt/tomcat <container_name> /bin/ash
+```
 
 
 ## Ant Home
@@ -68,6 +195,7 @@ psql --version
 /usr/share/java/apache-ant/
 
 **Ant Libraby Path**
+
 
 /usr/share/java/apache-ant/lib
 
@@ -97,36 +225,34 @@ re-used in other projects:
   command's description and return code so failures surface with a non-zero
   exit code.
 
-## Supplying HOSTNAME_FQDN
 
-`HOSTNAME_FQDN` is provided at **runtime**, not baked into the image. Inject it
-via `docker run` or a Kubernetes `env:` block:
+## Configuration
 
-```sh
-docker run -e HOSTNAME_FQDN=ap2.aviumlabs.test --name ap2 -p 8090:8090 -p 8443:8443 \
-    ... aviumlabs/tomcat-ant:$TC_VERSION-alpine
-```
+Container configuration is provided at **runtime** via the committed `.env`
+file, loaded with `docker run --env-file .env`. It sets the `TC_*` variables
+that the parent `entrypoint.sh` and `deptools.py` read:
 
-```yaml
-env:
-  - name: HOSTNAME_FQDN
-    value: "ap2.aviumlabs.test"
-```
+- `TC_NAME` — container name and docker volume prefix (e.g. `ap2_tc_*`)
+- `TC_INSTANCE_NAME` — Tomcat instance name (jvmRoute and instance log prefix)
+- `TC_HOSTNAME_FQDN` — virtual host (the Kubernetes **Service** FQDN for stable
+  routing, not the pod name)
+- `TC_NON_SECURE_PORT` / `TC_SECURE_PORT` — HTTP/HTTPS connector ports
+- `TC_REMOTE_ADDR_ALLOW` — comma-separated RemoteAddrValve allow list
 
-It should be set to the Kubernetes **Service** FQDN (which is stable across
-rollouts), not the pod name. If unset, the container's fully-qualified DNS name
-(`socket.getfqdn()`) is used.
+`TC_HOSTNAME_FQDN` should be set to the Kubernetes **Service** FQDN (which is
+stable across rollouts), not the pod name. If unset, the container's
+fully-qualified DNS name (`socket.getfqdn()`) is used.
+
 
 ## Command-Line Interface
 
 `deptools.py` also exposes these operations directly, mirroring the public
 Python functions above. Run `deptools.py --help` for the full list:
 
-These examples are based on the `docker run` above. If you change the container 
-name, replace `ap2` in the below commands with your container name.
+These examples are based on the default image `docker run`.  
 
 ```sh
-docker exec ap2 deptools.py --help
+docker exec $TC_NAME deptools.py --help
 ```
 
 Backup a database schema:

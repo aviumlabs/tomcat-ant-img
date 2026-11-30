@@ -377,13 +377,13 @@ def get_postgresql_url(database: str = 'postgres') -> str:
 def get_tomcat_mgr_url() -> str:
     """Build the Tomcat Manager text-interface URL.
 
-    The host is taken from HOSTNAME_FQDN -- the same variable entrypoint.sh
+    The host is taken from TC_HOSTNAME_FQDN -- the same variable entrypoint.sh
     uses to name the instance -- so the Manager URL targets the same virtual
     host the keystore, Host element, and Manager directory were configured
     with. It defaults to socket.getfqdn() when unset, matching entrypoint.sh.
     """
     tls_port = os.environ.get('TC_SECURE_PORT', '8443') or '8443'
-    tomcat_host = os.environ.get('HOSTNAME_FQDN', socket.getfqdn())
+    tomcat_host = os.environ.get('TC_HOSTNAME_FQDN', socket.getfqdn())
     # Tomcat Manager text interface
     return f'https://{tomcat_host}:{tls_port}/manager/text/'
 

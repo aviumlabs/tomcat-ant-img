@@ -54,7 +54,7 @@ docker run \
 -v ${TC_NAME}_tc_inst_logs:/opt/tomcat/instances/${TC_INSTANCE_NAME}/logs \
 -v ${TC_NAME}_tc_inst_conf:/opt/tomcat/instances/${TC_INSTANCE_NAME}/conf \
 -v ${TC_NAME}_tc_inst_webapps:/opt/tomcat/instances/${TC_INSTANCE_NAME}/webapps \
--it --rm aviumlabs/tomcat:${TC_VERSION}-alpine 
+-it --rm aviumlabs/tomcat-ant:${TC_VERSION}-alpine 
 ```
 
 ## Default Runtime Access
@@ -145,7 +145,7 @@ export TC_VERSION=9.0.123
 ```
 
 ```sh
-docker build --pull --no-cache -t <your_namespace>/tomcat:${TC_VERSION}-alpine .
+docker build --pull --no-cache -t <your_namespace>/tomcat-ant:${TC_VERSION}-alpine .
 ```
 
 **4. Run**
@@ -176,7 +176,7 @@ docker run \
 -v ${TC_NAME}_tc_inst_logs:/opt/tomcat/instances/${TC_INSTANCE_NAME}/logs \
 -v ${TC_NAME}_tc_inst_conf:/opt/tomcat/instances/${TC_INSTANCE_NAME}/conf \
 -v ${TC_NAME}_tc_inst_webapps:/opt/tomcat/instances/${TC_INSTANCE_NAME}/webapps \
--it --rm aviumlabs/tomcat:${TC_VERSION}-alpine
+-it --rm aviumlabs/tomcat-ant:${TC_VERSION}-alpine
 ```
 
 > **Note:** `server.xml` is only edited on the first start, so changing a port
@@ -257,31 +257,31 @@ docker exec $TC_NAME deptools.py --help
 
 Backup a database schema:
 ```sh
-docker exec ap2 deptools.py --backup-db <database>>
+docker exec $TC_NAME deptools.py --backup-db <database>>
 ```
 
 Deploy a WAR file (app context is derived from the archive name):
 ```sh
-docker exec ap2 deptools.py --deploy-war /opt/backup/<project>/build/<project>.war
+docker exec $TC_NAME deptools.py --deploy-war /opt/backup/<project>/build/<project>.war
 ```
 
 
 Start, reload, and stop a deployed web application:
 ```sh
-docker exec ap2 deptools.py --start-app <project>
+docker exec $TC_NAME deptools.py --start-app <project>
 ```
 
 ```sh
-docker exec ap2 deptools.py --reload-app <project>
+docker exec $TC_NAME deptools.py --reload-app <project>
 ```
 
 ```sh
-docker exec ap2 deptools.py --stop-app <project>
+docker exec $TC_NAME deptools.py --stop-app <project>
 ```
 
 Check the status of a deployed web application:
 ```sh
-docker exec ap2 deptools.py --status <project>
+docker exec $TC_NAME deptools.py --status <project>
 ```
 
 All command execution in `deptools.py` is routed through `run_command` for

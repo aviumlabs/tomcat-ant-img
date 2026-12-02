@@ -19,6 +19,7 @@ import logging
 import os
 import re
 import requests
+import shutil
 import socket
 import subprocess
 import sys
@@ -476,6 +477,7 @@ def run_command(cmd, description, cwd=None, fail_marker=None):
 
 
 def safe_copy(src, dest, is_dir=True):
+    logger = get_logger()
     """
     Helper to copy files or directories with error handling and logging.
     """
@@ -493,6 +495,7 @@ def safe_copy(src, dest, is_dir=True):
 
 
 def parse_config():
+    logger = get_logger()
     conf_file = os.path.join(os.environ['WORKDIR'], '.tomcat.conf')
     parser = configparser.ConfigParser()
     parser.read(conf_file)
